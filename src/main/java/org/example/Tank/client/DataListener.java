@@ -29,38 +29,40 @@ public class DataListener implements Runnable{
     public void run() {
         while (true){
             try {
+                Thread.sleep(30);
                 //读取坦克的信息
-                DrawThread.tanks_number = dis.readInt();
-                for(int i = 0; i < DrawThread.tanks_number; i++){
-                    int x = dis.readInt();
-                    //System.out.println("x = " + x);
-                    int y = dis.readInt();
-                    int direction = dis.readInt();
-                    //System.out.println("y = " + y);
-                    String user = dis.readUTF();
-                    //System.out.println("名字是" + user);
-                    boolean isNew = dis.readBoolean();
-                    //System.out.println("isNew = " + isNew);
-                    boolean isBreak = dis.readBoolean();
-                    //System.out.println("isBreak = " + isBreak);
-                    if(isNew) {
-                        MTank tank = new MTank(x, y, Server.map, user);
-                        tank.isBreak = isBreak;
-                        tank.setDiration(direction);
-                        tanks.add(tank);
-                    }else {
-                        MTank tank = tanks.get(i);
-                        tank.setX(x);
-                        tank.setY(y);
-                        tank.setDiration(direction);
-                        tank.user = user;
-                        tank.isBreak = isBreak;
+                synchronized (tanks) {
+                    DrawThread.tanks_number = dis.readInt();
+                    for(int i = 0; i < DrawThread.tanks_number; i++){
+                        int x = dis.readInt();
+                        //System.out.println("x = " + x);
+                        int y = dis.readInt();
+                        int direction = dis.readInt();
+                        //System.out.println("y = " + y);
+                        String user = dis.readUTF();
+                        //System.out.println("名字是" + user);
+                        boolean isNew = dis.readBoolean();
+                        //System.out.println("isNew = " + isNew);
+                        boolean isBreak = dis.readBoolean();
+                        //System.out.println("isBreak = " + isBreak);
+                    if(!findTank(user)) {
+                            MTank tank = new MTank(x, y, Server.map, user);
+                            tank.isBreak = isBreak;
+                            tank.setDiration(direction);
+                            tanks.add(tank);
+                        }else {
+                            MTank tank = tanks.get(i);
+                            tank.setX(x);
+                            tank.setY(y);
+                            tank.setDiration(direction);
+                            tank.user = user;
+                            tank.isBreak = isBreak;
+                        }
                     }
                 }
                 //读取子弹的信息
                 synchronized (bullets) {
                     DrawThread.bullets_size = dis.readInt();
-                    System.out.println(DrawThread.bullets_size);
                     for(int i = 0; i < DrawThread.bullets_size; i++){
                         int x = dis.readInt();
                         int y = dis.readInt();
@@ -79,10 +81,19 @@ public class DataListener implements Runnable{
                         }
                     }
                 }
-            } catch (IOException e) {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
         }
     }
 
+    public boolean findTank(String user){
+        for(int i = 0; i < tanks.size(); i++){
+            MTank tank = tanks.get(i);
+            if(tank.user.equals(user)){
+                return true;
+            }
+        }
+        return false;
+    }
 }
